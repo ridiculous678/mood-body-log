@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6f7f9">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="心情身体记录">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<title>心情身体记录</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --card:#fff; --text:#1f2328; --muted:#6b7280; --line:#e5e7eb;
+    --accent:#3b6ea8; --accent-soft:#e8f0fa; --danger:#b42318;
+    --m1:#d9534f; --m2:#e8975a; --m3:#d9b441; --m4:#7fb069; --m5:#3f9d6b;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    font-size:16px;line-height:1.5}
+  body{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+  header{padding:14px 16px 4px;max-width:640px;margin:0 auto}
+  header h1{font-size:20px;margin:0}
+  header .sub{color:var(--muted);font-size:13px}
+  main{max-width:640px;margin:0 auto;padding:8px 16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0}
+  .label{font-weight:600;margin:0 0 8px;font-size:16px}
+  .label small{font-weight:400;color:var(--muted);margin-left:6px;font-size:13px}
+  .row{display:grid;gap:8px}
+  .row5{grid-template-columns:repeat(5,1fr)}
+  .row4{grid-template-columns:repeat(4,1fr)}
+  button{font:inherit;color:inherit}
+  .pick{border:1.5px solid var(--line);background:#fafafa;border-radius:12px;min-height:64px;
+    padding:6px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer}
+  .pick .face{font-size:26px;line-height:1.1}
+  .pick .t{font-size:14px}
+  #bodyPick .pick{min-height:52px}
+  #bodyPick .t{font-size:15px}
+  .pick.on{border-color:var(--accent);background:var(--accent-soft);box-shadow:0 0 0 1px var(--accent) inset}
+  .seg{border:1.5px solid var(--line);background:#fafafa;border-radius:10px;min-height:44px;padding:6px 4px;
+    cursor:pointer;font-size:15px}
+  .seg.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);font-weight:600}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{border:1.5px solid var(--line);background:#fafafa;border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer;font-size:15px}
+  .chip.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);font-weight:600}
+  details{margin:10px 0;background:var(--card);border:1px solid var(--line);border-radius:14px}
+  details>summary{padding:14px;cursor:pointer;font-weight:600;list-style:none;display:flex;justify-content:space-between}
+  details>summary::-webkit-details-marker{display:none}
+  details>summary::after{content:"展开 ▾";color:var(--muted);font-weight:400;font-size:14px}
+  details[open]>summary::after{content:"收起 ▴"}
+  details .inner{padding:0 14px 14px}
+  details .blk{margin-top:14px}
+  input[type=text],input[type=datetime-local],textarea{width:100%;font:inherit;padding:10px 12px;border:1.5px solid var(--line);
+    border-radius:10px;background:#fafafa;color:var(--text)}
+  textarea{min-height:64px;resize:vertical}
+  .actions{display:flex;gap:10px;margin:14px 0}
+  .btn{flex:1;min-height:52px;border-radius:12px;border:1.5px solid var(--line);background:#fff;font-size:17px;cursor:pointer}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+  .btn.danger{color:var(--danger);border-color:#f3c7c2}
+  .btn.small{flex:none;min-height:38px;padding:4px 12px;font-size:14px;border-radius:9px}
+  .hint{color:var(--muted);font-size:13px;margin:6px 0}
+  .disclaimer{color:var(--muted);font-size:12px;text-align:center;margin:18px 4px 8px}
+  nav.tabs{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);
+    display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:10}
+  nav.tabs button{flex:1;border:0;background:none;min-height:60px;color:var(--muted);font-size:15px;cursor:pointer}
+  nav.tabs button.on{color:var(--accent);font-weight:700}
+  .dayhead{margin:16px 2px 6px;font-weight:600;color:#374151}
+  .item{background:#fff;border:1px solid var(--line);border-left:6px solid #ccc;border-radius:12px;padding:10px 12px;margin:8px 0}
+  .item .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .item .when{color:var(--muted);font-size:13px}
+  .item .mood{font-weight:600}
+  .item .meta{color:#374151;font-size:14px;margin-top:4px}
+  .item .ops{display:flex;gap:6px;margin-top:8px;justify-content:flex-end}
+  .tag{display:inline-block;background:#f1f3f5;border-radius:6px;padding:1px 7px;margin:2px 3px 0 0;font-size:13px}
+  .empty{text-align:center;color:var(--muted);padding:30px 10px}
+  .range{display:flex;gap:8px;margin:8px 0}
+  .range button{flex:1}
+  .chartwrap{overflow-x:auto}
+  svg text{font-size:11px;fill:#6b7280}
+  .legend{display:flex;gap:14px;font-size:13px;color:#374151;flex-wrap:wrap}
+  .legend i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:5px;border-radius:2px}
+  table.days{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
+  table.days th,table.days td{border-bottom:1px solid var(--line);padding:7px 4px;text-align:center}
+  table.days th{color:var(--muted);font-weight:500}
+  .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));
+    background:#1f2328;color:#fff;padding:10px 18px;border-radius:999px;font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
+  .toast.show{opacity:.95}
+  .banner{background:#fff7e6;border:1px solid #f5d9a8;border-radius:12px;padding:10px 12px;margin:10px 0;font-size:14px}
+  .hidden{display:none!important}
+  .kv{font-size:14px;color:#374151}
+  .kv b{font-weight:600}
+  .noscript-tip{background:#fff1f0;border:1px solid #f3c7c2;color:#8a1c13;border-radius:12px;padding:12px 14px;margin:12px 16px;font-size:15px;line-height:1.6;max-width:640px}
+  .whenrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .whenbtn{flex:1;min-width:0;min-height:46px;display:flex;align-items:center;justify-content:space-between;gap:8px;
+    border:1.5px solid var(--line);background:#fafafa;border-radius:10px;padding:10px 12px;cursor:pointer;text-align:left}
+  .whenbtn .wt{font-size:16px}
+  .whenbtn .we{color:var(--accent);font-size:14px;white-space:nowrap}
+  #whenEditBox{margin-top:8px}
+</style>
+</head>
+<body>
+<noscript>
+  <div class="noscript-tip">当前预览模式禁用了页面交互，无法显示表情和选项。请点右上角「在默认浏览器中打开」后再使用。</div>
+</noscript>
+<header>
+  <h1>心情身体记录</h1>
+  <div class="sub">点几下就记好 · 一天可以记多次</div>
+</header>
+
+<main id="view-record">
+  <div id="editBanner" class="banner hidden">正在修改一条记录。<button class="btn small" id="cancelEdit" style="margin-left:8px">取消修改</button></div>
+
+  <section class="card">
+    <p class="label">现在心情怎么样？<small>点一个</small></p>
+    <div class="row row5" id="moodPick"></div>
+  </section>
+
+  <section class="card">
+    <p class="label">身体状态怎么样？<small>可不选</small></p>
+    <div class="row row5" id="bodyPick"></div>
+    <div class="blk" style="margin-top:14px">
+      <p class="label" style="font-size:15px">身体感受<small>可多选</small></p>
+      <div class="chips" id="feelPick"></div>
+    </div>
+  </section>
+
+  <details id="moreBox">
+    <summary>更多细节（可选）</summary>
+    <div class="inner">
+      <div class="blk">
+        <p class="label" style="font-size:15px">具体情绪<small>可多选</small></p>
+        <div class="chips" id="emoPick"></div>
+      </div>
+      <div class="blk">
+        <p class="label" style="font-size:15px">情绪强度</p>
+        <div class="row" style="grid-template-columns:repeat(3,1fr)" id="intPick"></div>
+      </div>
+      <div class="blk">
+        <p class="label" style="font-size:15px">因为什么 / 发生了什么</p>
+        <div class="chips" id="causePick"></div>
+      </div>
+      <div class="blk">
+        <p class="label" style="font-size:15px">睡眠怎么样</p>
+        <div class="row row4" id="sleepPick"></div>
+        <div style="display:flex;align-items:center;gap:8px;margin-top:8px">
+          <span style="font-size:14px;color:#374151;white-space:nowrap">睡了大约</span>
+          <input type="text" id="sleepHours" inputmode="decimal" placeholder="小时，如 7" style="max-width:130px">
+          <span style="font-size:14px;color:#374151">小时</span>
+        </div>
+      </div>
+      <div class="blk">
+        <p class="label" style="font-size:15px">精力</p>
+        <div class="row row5" id="energyPick"></div>
+      </div>
+      <div class="blk">
+        <p class="label" style="font-size:15px">哪里不舒服<small>可多选</small></p>
+        <div class="chips" id="painPick"></div>
+        <div id="painLevelBox" class="hidden" style="margin-top:8px">
+          <p class="hint" style="margin:4px 0">不适程度</p>
+          <div class="row" style="grid-template-columns:repeat(3,1fr)" id="painLevelPick"></div>
+        </div>
+      </div>
+      <div class="blk">
+        <p class="label" style="font-size:15px">食欲</p>
+        <div class="row" style="grid-template-columns:repeat(3,1fr)" id="appetitePick"></div>
+      </div>
+      <div class="blk">
+        <p class="label" style="font-size:15px">今天活动</p>
+        <div class="row row4" id="activityPick"></div>
+      </div>
+      <div class="blk">
+        <p class="label" style="font-size:15px">记录时间<small>默认现在，补记可改</small></p>
+        <div class="whenrow">
+          <button type="button" class="whenbtn" id="whenShow" aria-controls="whenEditBox">
+            <span class="wt" id="whenText"></span><span class="we" id="whenEditLabel">修改</span>
+          </button>
+          <button type="button" class="btn small hidden" id="whenNow">改回现在</button>
+        </div>
+        <div id="whenEditBox" class="hidden">
+          <input type="datetime-local" id="whenInput" aria-label="选择记录日期和时间">
+        </div>
+      </div>
+    </div>
+  </details>
+
+  <section class="card">
+    <p class="label">备注<small>一句话，可选</small></p>
+    <input type="text" id="noteInput" maxlength="120" placeholder="比如：下午开了个长会">
+  </section>
+
+  <div class="actions">
+    <button class="btn" id="resetBtn">清空</button>
+    <button class="btn primary" id="saveBtn">保存</button>
+  </div>
+  <p class="hint" id="todayCount"></p>
+  <p class="disclaimer">仅供自我记录，不作诊断或用药建议。身体明显不适时，请及时就医或咨询专业人员。</p>
+</main>
+
+<main id="view-list" class="hidden">
+  <div class="range">
+    <button class="seg on" data-list="today">今天</button>
+    <button class="seg" data-list="all">全部</button>
+  </div>
+  <div id="listBox"></div>
+  <p class="disclaimer">仅供自我记录，不作诊断或用药建议。</p>
+</main>
+
+<main id="view-trend" class="hidden">
+  <div class="range">
+    <button class="seg on" data-days="7">近 7 天</button>
+    <button class="seg" data-days="30">近 30 天</button>
+  </div>
+  <section class="card">
+    <p class="label">心情和身体对照</p>
+    <div class="legend">
+      <span><i style="background:#3b6ea8"></i>心情（当天平均）</span>
+      <span><i style="background:#3f9d6b"></i>身体状态（当天平均）</span>
+      <span><i style="background:#b9a0d6;height:10px"></i>睡眠时长</span>
+    </div>
+    <div class="chartwrap"><div id="chart"></div></div>
+    <div id="summary" class="kv" style="margin-top:8px"></div>
+  </section>
+  <section class="card">
+    <p class="label">按天看</p>
+    <div id="dayTable"></div>
+  </section>
+  <section class="card">
+    <p class="label">数据管理</p>
+    <p class="hint">数据只存在当前这台设备、这个浏览器里，不上传。换设备或清理浏览器数据前，请先导出备份。</p>
+    <div class="actions" style="flex-wrap:wrap">
+      <button class="btn small" id="exportJson">导出备份（JSON）</button>
+      <button class="btn small" id="exportCsv">导出表格（CSV）</button>
+      <button class="btn small" id="exportTxt">导出文本</button>
+      <label class="btn small" style="display:inline-flex;align-items:center;cursor:pointer">导入备份<input type="file" id="importFile" accept=".json,application/json" class="hidden"></label>
+    </div>
+    <div class="actions">
+      <button class="btn small danger" id="clearAll">清空全部记录</button>
+    </div>
+  </section>
+  <p class="disclaimer">仅供自我记录，不作诊断或用药建议。</p>
+</main>
+
+<nav class="tabs">
+  <button data-view="record" class="on">记录</button>
+  <button data-view="list">时间线</button>
+  <button data-view="trend">变化</button>
+</nav>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+  var KEY = "moodBodyLog.v1";
+  var MOODS = [
+    {v:1,t:"很差",f:"😣"},{v:2,t:"偏差",f:"🙁"},{v:3,t:"一般",f:"😐"},{v:4,t:"不错",f:"🙂"},{v:5,t:"很好",f:"😄"}
+  ];
+  var BODIES = [
+    {v:1,t:"很差"},{v:2,t:"偏差"},{v:3,t:"一般"},{v:4,t:"不错"},{v:5,t:"很好"}
+  ];
+  var FEELS = ["精神","疲惫","犯困","轻松","紧绷","头昏","心慌","乏力","没胃口","胃不舒服","肌肉酸痛"];
+  var EMOS = ["开心","平静","放松","满足","期待","感激","焦虑","烦躁","难过","低落","委屈","生气","紧张","孤独","疲惫","压力大"];
+  var INTS = [{v:1,t:"轻微"},{v:2,t:"中等"},{v:3,t:"强烈"}];
+  var CAUSES = ["工作","家里","人际","睡眠","身体不适","天气","没特别原因"];
+  var SLEEPS = [{v:1,t:"很差"},{v:2,t:"一般"},{v:3,t:"还好"},{v:4,t:"很好"}];
+  var ENERGY = [{v:1,t:"很低"},{v:2,t:"偏低"},{v:3,t:"一般"},{v:4,t:"不错"},{v:5,t:"充沛"}];
+  var PAINS = ["没有","头","脖子/肩","腰背","胸","胃/腹部","四肢","其他"];
+  var PAINLV = [{v:1,t:"轻微"},{v:2,t:"明显"},{v:3,t:"难受"}];
+  var APPETITE = [{v:1,t:"偏少"},{v:2,t:"正常"},{v:3,t:"偏多"}];
+  var ACTIVITY = [{v:1,t:"几乎没动"},{v:2,t:"少量走动"},{v:3,t:"适量运动"},{v:4,t:"运动较多"}];
+
+  var records = load();
+  var draft = emptyDraft();
+  var editingId = null;
+  var listMode = "today";
+  var trendDays = 7;
+  var storageOK = true;
+
+  function $(id){return document.getElementById(id);}
+  function emptyDraft(){
+    return {mood:null, body:null, feels:[], emos:[], intensity:null, causes:[], sleep:null, sleepHours:"",
+      energy:null, pains:[], painLevel:null, appetite:null, activity:null, note:"", when:null};
+  }
+  function load(){
+    try{
+      var raw = localStorage.getItem(KEY);
+      if(!raw) return [];
+      var arr = JSON.parse(raw);
+      return Array.isArray(arr) ? arr.filter(function(r){return r && r.id && r.mood;}) : [];
+    }catch(e){ storageOK = false; return []; }
+  }
+  function persist(){
+    try{ localStorage.setItem(KEY, JSON.stringify(records)); return true; }
+    catch(e){ storageOK = false; return false; }
+  }
+
+  /* ---------- 构建选项 ---------- */
+  function buildScale(el, list, onPick){
+    el.innerHTML = "";
+    list.forEach(function(o){
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "pick"; b.dataset.v = o.v;
+      b.innerHTML = (o.f ? '<span class="face">'+o.f+'</span>' : '') + '<span class="t">'+o.t+'</span>';
+      b.addEventListener("click", function(){ onPick(o.v); });
+      el.appendChild(b);
+    });
+  }
+  function buildSeg(el, list, onPick){
+    el.innerHTML = "";
+    list.forEach(function(o){
+      var v = (typeof o === "object") ? o.v : o, t = (typeof o === "object") ? o.t : o;
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "seg"; b.dataset.v = v; b.textContent = t;
+      b.addEventListener("click", function(){ onPick(v); });
+      el.appendChild(b);
+    });
+  }
+  function buildChips(el, list, onPick){
+    el.innerHTML = "";
+    list.forEach(function(t){
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "chip"; b.dataset.v = t; b.textContent = t;
+      b.addEventListener("click", function(){ onPick(t); });
+      el.appendChild(b);
+    });
+  }
+  function markSingle(el, val){
+    Array.prototype.forEach.call(el.children, function(b){ b.classList.toggle("on", String(val) === b.dataset.v); });
+  }
+  function markMulti(el, arr){
+    Array.prototype.forEach.call(el.children, function(b){ b.classList.toggle("on", arr.indexOf(b.dataset.v) >= 0); });
+  }
+  function toggleIn(arr, v){ var i = arr.indexOf(v); if(i>=0) arr.splice(i,1); else arr.push(v); }
+
+  buildScale($("moodPick"), MOODS, function(v){ draft.mood = (draft.mood===v? null : v); renderForm(); });
+  buildScale($("bodyPick"), BODIES, function(v){ draft.body = (draft.body===v? null : v); renderForm(); });
+  buildChips($("feelPick"), FEELS, function(t){ toggleIn(draft.feels, t); renderForm(); });
+  buildChips($("emoPick"), EMOS, function(t){ toggleIn(draft.emos, t); renderForm(); });
+  buildSeg($("intPick"), INTS, function(v){ draft.intensity = (draft.intensity===v? null : v); renderForm(); });
+  buildChips($("causePick"), CAUSES, function(t){ toggleIn(draft.causes, t); renderForm(); });
+  buildSeg($("sleepPick"), SLEEPS, function(v){ draft.sleep = (draft.sleep===v? null : v); renderForm(); });
+  buildSeg($("energyPick"), ENERGY, function(v){ draft.energy = (draft.energy===v? null : v); renderForm(); });
+  buildChips($("painPick"), PAINS, function(t){
+    if(t === "没有"){ draft.pains = draft.pains.indexOf("没有")>=0 ? [] : ["没有"]; }
+    else {
+      var i = draft.pains.indexOf("没有"); if(i>=0) draft.pains.splice(i,1);
+      toggleIn(draft.pains, t);
+    }
+    if(!draft.pains.length || draft.pains[0]==="没有") draft.painLevel = null;
+    renderForm();
+  });
+  buildSeg($("painLevelPick"), PAINLV, function(v){ draft.painLevel = (draft.painLevel===v? null : v); renderForm(); });
+  buildSeg($("appetitePick"), APPETITE, function(v){ draft.appetite = (draft.appetite===v? null : v); renderForm(); });
+  buildSeg($("activityPick"), ACTIVITY, function(v){ draft.activity = (draft.activity===v? null : v); renderForm(); });
+
+  function renderForm(){
+    markSingle($("moodPick"), draft.mood);
+    markSingle($("bodyPick"), draft.body);
+    markMulti($("feelPick"), draft.feels);
+    markMulti($("emoPick"), draft.emos);
+    markSingle($("intPick"), draft.intensity);
+    markMulti($("causePick"), draft.causes);
+    markSingle($("sleepPick"), draft.sleep);
+    markSingle($("energyPick"), draft.energy);
+    markMulti($("painPick"), draft.pains);
+    markSingle($("painLevelPick"), draft.painLevel);
+    markSingle($("appetitePick"), draft.appetite);
+    markSingle($("activityPick"), draft.activity);
+    var hasPain = draft.pains.length && draft.pains[0] !== "没有";
+    $("painLevelBox").classList.toggle("hidden", !hasPain);
+    $("editBanner").classList.toggle("hidden", !editingId);
+    $("saveBtn").textContent = editingId ? "保存修改" : "保存";
+    updateWhenText();
+    var n = records.filter(function(r){return dayKey(new Date(r.when)) === dayKey(new Date());}).length;
+    $("todayCount").textContent = n ? ("今天已记 " + n + " 条") : "今天还没有记录";
+    if(!storageOK) $("todayCount").textContent += "（当前浏览器不允许保存数据，关闭后记录会丢失）";
+  }
+
+  /* ---------- 时间工具 ---------- */
+  function pad(n){ return (n<10?"0":"")+n; }
+  function cnTime(d){
+    return d.getFullYear()+"年"+(d.getMonth()+1)+"月"+d.getDate()+"日 "+hm(d);
+  }
+  function updateWhenText(){
+    var w = $("whenInput").value;
+    var d = w ? new Date(w) : new Date();
+    if(isNaN(d.getTime())) d = new Date();
+    $("whenText").textContent = (w ? "" : "现在 · ") + cnTime(d);
+    $("whenNow").classList.toggle("hidden", !w);
+    $("whenEditLabel").textContent = $("whenEditBox").classList.contains("hidden") ? "修改" : "收起";
+  }
+  $("whenShow").addEventListener("click", function(){
+    var box = $("whenEditBox");
+    var opening = box.classList.contains("hidden");
+    if(opening && !$("whenInput").value){ $("whenInput").value = toLocalInput(new Date()); }
+    box.classList.toggle("hidden", !opening);
+    updateWhenText();
+    if(opening){ try{ $("whenInput").focus(); }catch(e){} }
+  });
+  $("whenInput").addEventListener("input", updateWhenText);
+  $("whenInput").addEventListener("change", function(){
+    updateWhenText();
+    if($("whenInput").value){ $("whenEditBox").classList.add("hidden"); updateWhenText(); }
+  });
+  $("whenNow").addEventListener("click", function(){
+    $("whenInput").value = "";
+    $("whenEditBox").classList.add("hidden");
+    updateWhenText();
+  });
+
+  function dayKey(d){ return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); }
+  function hm(d){ return pad(d.getHours())+":"+pad(d.getMinutes()); }
+  function toLocalInput(d){ return dayKey(d)+"T"+hm(d); }
+  function weekName(d){ return ["周日","周一","周二","周三","周四","周五","周六"][d.getDay()]; }
+  function dayLabel(key){
+    var today = dayKey(new Date());
+    var y = new Date(); y.setDate(y.getDate()-1);
+    var d = new Date(key+"T00:00:00");
+    var base = (d.getMonth()+1)+"月"+d.getDate()+"日 "+weekName(d);
+    if(key===today) return "今天 · "+base;
+    if(key===dayKey(y)) return "昨天 · "+base;
+    return base;
+  }
+  function labelOf(list, v){
+    for(var i=0;i<list.length;i++){ if(list[i].v === v) return list[i].t; }
+    return "";
+  }
+  function faceOf(v){ for(var i=0;i<MOODS.length;i++){ if(MOODS[i].v===v) return MOODS[i].f; } return ""; }
+  function moodColor(v){ return ["#ccc","var(--m1)","var(--m2)","var(--m3)","var(--m4)","var(--m5)"][v] || "#ccc"; }
+  function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
+
+  /* ---------- 保存 ---------- */
+  function readInputs(){
+    draft.note = $("noteInput").value.trim();
+    draft.sleepHours = $("sleepHours").value.trim();
+    var w = $("whenInput").value;
+    draft.when = w ? new Date(w).toISOString() : null;
+  }
+  function save(){
+    readInputs();
+    if(!draft.mood){ toast("先点一下现在的心情"); return; }
+    if(draft.sleepHours && isNaN(parseFloat(draft.sleepHours))){ toast("睡眠小时请填数字"); return; }
+    var when = draft.when || new Date().toISOString();
+    var data = {
+      mood: draft.mood, body: draft.body, feels: draft.feels.slice(), emos: draft.emos.slice(),
+      intensity: draft.intensity, causes: draft.causes.slice(), sleep: draft.sleep,
+      sleepHours: draft.sleepHours ? parseFloat(draft.sleepHours) : null, energy: draft.energy,
+      pains: draft.pains.slice(), painLevel: draft.painLevel, appetite: draft.appetite,
+      activity: draft.activity, note: draft.note, when: when
+    };
+    if(editingId){
+      for(var i=0;i<records.length;i++){ if(records[i].id===editingId){ data.id = editingId; data.created = records[i].created; data.updated = new Date().toISOString(); records[i] = data; } }
+    }else{
+      data.id = Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+      data.created = new Date().toISOString();
+      records.push(data);
+    }
+    var ok = persist();
+    var wasEdit = !!editingId;
+    resetForm();
+    toast(ok ? (wasEdit ? "已保存修改" : "已记下 ✓") : "已记下，但浏览器不允许长期保存");
+  }
+  function resetForm(){
+    draft = emptyDraft(); editingId = null;
+    $("noteInput").value = ""; $("sleepHours").value = ""; $("whenInput").value = "";
+    $("whenEditBox").classList.add("hidden");
+    $("moreBox").open = false;
+    renderForm();
+  }
+  $("saveBtn").addEventListener("click", save);
+  $("resetBtn").addEventListener("click", function(){ resetForm(); toast("已清空"); });
+  $("cancelEdit").addEventListener("click", function(){ resetForm(); });
+
+  /* ---------- 时间线 ---------- */
+  function describe(r){
+    var parts = [];
+    if(r.body) parts.push("身体"+labelOf(BODIES, r.body));
+    if(r.sleep) parts.push("睡眠"+labelOf(SLEEPS, r.sleep)+(r.sleepHours!=null?" "+r.sleepHours+"小时":""));
+    else if(r.sleepHours!=null) parts.push("睡了"+r.sleepHours+"小时");
+    if(r.energy) parts.push("精力"+labelOf(ENERGY, r.energy));
+    if(r.pains && r.pains.length) parts.push("不适："+(r.pains[0]==="没有"?"没有":r.pains.join("、")+(r.painLevel?"（"+labelOf(PAINLV,r.painLevel)+"）":"")));
+    if(r.appetite) parts.push("食欲"+labelOf(APPETITE, r.appetite));
+    if(r.activity) parts.push(labelOf(ACTIVITY, r.activity));
+    return parts.join(" · ");
+  }
+  function itemHTML(r){
+    var d = new Date(r.when);
+    var tags = [];
+    (r.emos||[]).forEach(function(t){ tags.push('<span class="tag">'+esc(t)+'</span>'); });
+    if(r.intensity) tags.push('<span class="tag">强度'+labelOf(INTS,r.intensity)+'</span>');
+    (r.feels||[]).forEach(function(t){ tags.push('<span class="tag">'+esc(t)+'</span>'); });
+    (r.causes||[]).forEach(function(t){ tags.push('<span class="tag">因：'+esc(t)+'</span>'); });
+    var desc = describe(r);
+    return '<div class="item" style="border-left-color:'+moodColor(r.mood)+'" data-id="'+esc(r.id)+'">'
+      + '<div class="top"><span class="mood">'+faceOf(r.mood)+' 心情'+labelOf(MOODS,r.mood)+'</span><span class="when">'+hm(d)+'</span></div>'
+      + (tags.length ? '<div>'+tags.join("")+'</div>' : '')
+      + (desc ? '<div class="meta">'+esc(desc)+'</div>' : '')
+      + (r.note ? '<div class="meta">备注：'+esc(r.note)+'</div>' : '')
+      + '<div class="ops"><button class="btn small" data-act="edit">修改</button><button class="btn small danger" data-act="del">删除</button></div>'
+      + '</div>';
+  }
+  function sorted(){ return records.slice().sort(function(a,b){ return new Date(b.when) - new Date(a.when); }); }
+  function renderList(){
+    var arr = sorted();
+    if(listMode === "today"){ var tk = dayKey(new Date()); arr = arr.filter(function(r){return dayKey(new Date(r.when))===tk;}); }
+    Array.prototype.forEach.call(document.querySelectorAll("[data-list]"), function(b){ b.classList.toggle("on", b.dataset.list===listMode); });
+    if(!arr.length){ $("listBox").innerHTML = '<div class="empty">'+(listMode==="today"?"今天还没有记录，去「记录」页点几下就好。":"还没有记录。")+'</div>'; return; }
+    var html = "", last = "";
+    arr.forEach(function(r){
+      var k = dayKey(new Date(r.when));
+      if(k !== last){ html += '<div class="dayhead">'+dayLabel(k)+'</div>'; last = k; }
+      html += itemHTML(r);
+    });
+    $("listBox").innerHTML = html;
+  }
+  Array.prototype.forEach.call(document.querySelectorAll("[data-list]"), function(b){
+    b.addEventListener("click", function(){ listMode = b.dataset.list; renderList(); });
+  });
+  $("listBox").addEventListener("click", function(e){
+    var btn = e.target.closest("button[data-act]"); if(!btn) return;
+    var id = btn.closest(".item").dataset.id;
+    var r = records.filter(function(x){return x.id===id;})[0]; if(!r) return;
+    if(btn.dataset.act === "del"){
+      if(!confirm("删除这条记录？删除后不能恢复。")) return;
+      records = records.filter(function(x){return x.id!==id;});
+      persist();
+      if(editingId===id) resetForm();
+      renderList(); renderForm(); toast("已删除");
+    }else{
+      startEdit(r);
+    }
+  });
+  function startEdit(r){
+    editingId = r.id;
+    draft = {
+      mood:r.mood, body:r.body||null, feels:(r.feels||[]).slice(), emos:(r.emos||[]).slice(), intensity:r.intensity||null,
+      causes:(r.causes||[]).slice(), sleep:r.sleep||null, sleepHours:r.sleepHours!=null?String(r.sleepHours):"",
+      energy:r.energy||null, pains:(r.pains||[]).slice(), painLevel:r.painLevel||null, appetite:r.appetite||null,
+      activity:r.activity||null, note:r.note||"", when:r.when
+    };
+    $("noteInput").value = draft.note;
+    $("sleepHours").value = draft.sleepHours;
+    $("whenInput").value = toLocalInput(new Date(r.when));
+    var hasMore = draft.emos.length||draft.intensity||draft.causes.length||draft.sleep||draft.sleepHours||draft.energy||draft.pains.length||draft.appetite||draft.activity;
+    $("moreBox").open = !!hasMore;
+    showView("record"); renderForm();
+    window.scrollTo(0,0);
+  }
+
+  /* ---------- 变化 ---------- */
+  function renderTrend(){
+    Array.prototype.forEach.call(document.querySelectorAll("[data-days]"), function(b){ b.classList.toggle("on", +b.dataset.days===trendDays); });
+    var days = [];
+    for(var i=trendDays-1;i>=0;i--){ var d = new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate()-i); days.push(dayKey(d)); }
+    var byDay = {};
+    days.forEach(function(k){ byDay[k] = []; });
+    records.forEach(function(r){ var k = dayKey(new Date(r.when)); if(byDay[k]) byDay[k].push(r); });
+    function avg(list, f){ var s=0,n=0; list.forEach(function(r){ var v=f(r); if(v!=null){ s+=v; n++; } }); return n? s/n : null; }
+    var stats = days.map(function(k){
+      var L = byDay[k];
+      return {k:k, n:L.length, mood:avg(L,function(r){return r.mood;}), body:avg(L,function(r){return r.body;}),
+        sleepH:avg(L,function(r){return r.sleepHours;}),
+        pains:(function(){var s={}; L.forEach(function(r){ (r.pains||[]).forEach(function(p){ if(p!=="没有") s[p]=1; }); }); return Object.keys(s);})()};
+    });
+
+    var W = Math.max(320, trendDays===7 ? 340 : 640), H = 230;
+    var L0 = 30, R0 = 10, T0 = 14, B0 = 52, pw = W-L0-R0, ph = H-T0-B0;
+    var step = pw / days.length;
+    function x(i){ return L0 + step*i + step/2; }
+    function y(v){ return T0 + ph - (v-1)/4*ph; }
+    var s = '<svg viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" role="img" aria-label="心情和身体变化图">';
+    for(var v=1;v<=5;v++){ s += '<line x1="'+L0+'" x2="'+(W-R0)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="#eceef1"/><text x="'+(L0-6)+'" y="'+(y(v)+4)+'" text-anchor="end">'+v+'</text>'; }
+    // 睡眠柱
+    var maxH = 10;
+    stats.forEach(function(st,i){
+      if(st.sleepH!=null){
+        var h = Math.min(st.sleepH, maxH)/maxH * (ph*0.9);
+        s += '<rect x="'+(x(i)-step*0.3)+'" y="'+(T0+ph-h)+'" width="'+(step*0.6)+'" height="'+h+'" fill="#e3d9f0" rx="2"/>';
+      }
+    });
+    function line(key, color){
+      var pts = [], out = "";
+      stats.forEach(function(st,i){
+        if(st[key]!=null){ pts.push([x(i), y(st[key])]); }
+        else { if(pts.length>1) out += '<polyline fill="none" stroke="'+color+'" stroke-width="2.5" points="'+pts.map(function(p){return p.join(",");}).join(" ")+'"/>'; pts = []; }
+      });
+      if(pts.length>1) out += '<polyline fill="none" stroke="'+color+'" stroke-width="2.5" points="'+pts.map(function(p){return p.join(",");}).join(" ")+'"/>';
+      stats.forEach(function(st,i){ if(st[key]!=null) out += '<circle cx="'+x(i)+'" cy="'+y(st[key])+'" r="'+(trendDays===7?4:3)+'" fill="'+color+'"/>'; });
+      return out;
+    }
+    s += line("body", "#3f9d6b") + line("mood", "#3b6ea8");
+    stats.forEach(function(st,i){
+      var show = trendDays===7 || i%5===0 || i===days.length-1;
+      if(show){ var d = new Date(st.k+"T00:00:00"); s += '<text x="'+x(i)+'" y="'+(T0+ph+18)+'" text-anchor="middle">'+(d.getMonth()+1)+'/'+d.getDate()+'</text>'; }
+      if(st.n && trendDays===7) s += '<text x="'+x(i)+'" y="'+(T0+ph+34)+'" text-anchor="middle">'+st.n+'条</text>';
+    });
+    s += '</svg>';
+    $("chart").innerHTML = s;
+
+    var withMood = stats.filter(function(st){return st.mood!=null;});
+    var total = stats.reduce(function(a,st){return a+st.n;},0);
+    if(!total){ $("summary").textContent = "这"+trendDays+"天还没有记录。"; }
+    else{
+      var m = withMood.reduce(function(a,st){return a+st.mood;},0)/withMood.length;
+      var bs = stats.filter(function(st){return st.body!=null;});
+      var txt = "这"+trendDays+"天共记 <b>"+total+"</b> 条，有记录的天数 <b>"+stats.filter(function(st){return st.n;}).length+"</b> 天；平均心情 <b>"+m.toFixed(1)+"</b>/5";
+      if(bs.length){ txt += "，平均身体状态 <b>"+(bs.reduce(function(a,st){return a+st.body;},0)/bs.length).toFixed(1)+"</b>/5"; }
+      var low = withMood.filter(function(st){return st.mood<=2;}).length;
+      if(low) txt += "；有 <b>"+low+"</b> 天平均心情在「偏差」或以下";
+      txt += "。";
+      $("summary").innerHTML = txt;
+    }
+
+    var rows = stats.slice().reverse().filter(function(st){return st.n;});
+    if(!rows.length){ $("dayTable").innerHTML = '<div class="empty">暂无</div>'; }
+    else{
+      var t = '<table class="days"><tr><th>日期</th><th>条数</th><th>心情</th><th>身体</th><th>睡眠</th><th>不适</th></tr>';
+      rows.forEach(function(st){
+        var d = new Date(st.k+"T00:00:00");
+        t += '<tr><td>'+(d.getMonth()+1)+'/'+d.getDate()+'</td><td>'+st.n+'</td><td>'+(st.mood!=null?st.mood.toFixed(1):"—")+'</td><td>'+(st.body!=null?st.body.toFixed(1):"—")+'</td><td>'+(st.sleepH!=null?st.sleepH.toFixed(1)+"h":"—")+'</td><td style="font-size:12px">'+(st.pains.length?esc(st.pains.join("、")):"—")+'</td></tr>';
+      });
+      $("dayTable").innerHTML = t + '</table>';
+    }
+  }
+  Array.prototype.forEach.call(document.querySelectorAll("[data-days]"), function(b){
+    b.addEventListener("click", function(){ trendDays = +b.dataset.days; renderTrend(); });
+  });
+
+  /* ---------- 导出 / 导入 ---------- */
+  function stamp(){ var d=new Date(); return dayKey(d).replace(/-/g,"")+ "_"+pad(d.getHours())+pad(d.getMinutes()); }
+  function download(name, text, type){
+    try{
+      var blob = new Blob([text], {type:type});
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(blob); a.download = name;
+      document.body.appendChild(a); a.click();
+      setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+      toast("已导出：" + name);
+    }catch(e){ toast("这个浏览器不支持下载，可改用截图或换浏览器"); }
+  }
+  function readable(r){
+    var d = new Date(r.when);
+    var lines = [dayKey(d)+" "+hm(d)+"  心情："+labelOf(MOODS,r.mood)];
+    if(r.emos && r.emos.length) lines.push("  情绪："+r.emos.join("、")+(r.intensity?"（强度"+labelOf(INTS,r.intensity)+"）":""));
+    if(r.causes && r.causes.length) lines.push("  原因："+r.causes.join("、"));
+    if(r.body) lines.push("  身体状态："+labelOf(BODIES,r.body));
+    if(r.feels && r.feels.length) lines.push("  身体感受："+r.feels.join("、"));
+    var desc = describe(Object.assign({}, r, {body:null, feels:[]}));
+    if(desc) lines.push("  "+desc);
+    if(r.note) lines.push("  备注："+r.note);
+    return lines.join("\n");
+  }
+  $("exportTxt").addEventListener("click", function(){
+    if(!records.length){ toast("还没有记录可导出"); return; }
+    var arr = sorted().slice().reverse();
+    download("心情身体记录_"+stamp()+".txt", "心情身体记录（仅供自我记录，不作诊断或用药建议）\n\n"+arr.map(readable).join("\n\n")+"\n", "text/plain;charset=utf-8");
+  });
+  $("exportJson").addEventListener("click", function(){
+    if(!records.length){ toast("还没有记录可导出"); return; }
+    download("心情身体记录_备份_"+stamp()+".json", JSON.stringify({app:"moodBodyLog", version:1, exported:new Date().toISOString(), records:records}, null, 2), "application/json");
+  });
+  function csvCell(v){ v = v==null?"":String(v); if(/^[=+\-@]/.test(v)) v = "'"+v; return '"'+v.replace(/"/g,'""')+'"'; }
+  $("exportCsv").addEventListener("click", function(){
+    if(!records.length){ toast("还没有记录可导出"); return; }
+    var head = ["日期","时间","心情","心情档位","身体状态","身体档位","身体感受","具体情绪","强度","原因","睡眠","睡眠小时","精力","不适部位","不适程度","食欲","活动","备注"];
+    var rows = sorted().slice().reverse().map(function(r){
+      var d = new Date(r.when);
+      return [dayKey(d), hm(d), labelOf(MOODS,r.mood), r.mood, labelOf(BODIES,r.body), r.body||"", (r.feels||[]).join("、"), (r.emos||[]).join("、"),
+        labelOf(INTS,r.intensity), (r.causes||[]).join("、"), labelOf(SLEEPS,r.sleep), r.sleepHours!=null?r.sleepHours:"", labelOf(ENERGY,r.energy),
+        (r.pains||[]).join("、"), labelOf(PAINLV,r.painLevel), labelOf(APPETITE,r.appetite), labelOf(ACTIVITY,r.activity), r.note||""].map(csvCell).join(",");
+    });
+    download("心情身体记录_"+stamp()+".csv", "\ufeff"+head.map(csvCell).join(",")+"\n"+rows.join("\n")+"\n", "text/csv;charset=utf-8");
+  });
+  $("importFile").addEventListener("change", function(e){
+    var f = e.target.files && e.target.files[0]; if(!f) return;
+    var reader = new FileReader();
+    reader.onload = function(){
+      try{
+        var obj = JSON.parse(reader.result);
+        var arr = Array.isArray(obj) ? obj : (obj && Array.isArray(obj.records) ? obj.records : null);
+        if(!arr) throw new Error("格式不对");
+        var ids = {}; records.forEach(function(r){ ids[r.id]=1; });
+        var add = 0;
+        arr.forEach(function(r){ if(r && r.id && r.mood && r.when && !ids[r.id]){ records.push(r); ids[r.id]=1; add++; } });
+        persist(); renderForm(); renderTrend();
+        toast("已导入 "+add+" 条（重复的已跳过）");
+      }catch(err){ toast("导入失败：不是本页导出的备份文件"); }
+      e.target.value = "";
+    };
+    reader.readAsText(f);
+  });
+  $("clearAll").addEventListener("click", function(){
+    if(!records.length){ toast("没有记录"); return; }
+    if(!confirm("清空全部 "+records.length+" 条记录？建议先导出备份。")) return;
+    if(!confirm("再次确认：清空后不能恢复。")) return;
+    records = []; persist(); resetForm(); renderTrend(); toast("已清空全部记录");
+  });
+
+  /* ---------- 视图切换 ---------- */
+  function showView(v){
+    ["record","list","trend"].forEach(function(n){ $("view-"+n).classList.toggle("hidden", n!==v); });
+    Array.prototype.forEach.call(document.querySelectorAll("nav.tabs button"), function(b){ b.classList.toggle("on", b.dataset.view===v); });
+    if(v==="list") renderList();
+    if(v==="trend") renderTrend();
+  }
+  Array.prototype.forEach.call(document.querySelectorAll("nav.tabs button"), function(b){
+    b.addEventListener("click", function(){ showView(b.dataset.view); window.scrollTo(0,0); });
+  });
+
+  var toastTimer = null;
+  function toast(msg){
+    var t = $("toast"); t.textContent = msg; t.classList.add("show");
+    clearTimeout(toastTimer); toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 1800);
+  }
+
+  // 探测 localStorage 是否可用
+  try{ localStorage.setItem(KEY+".probe","1"); localStorage.removeItem(KEY+".probe"); }catch(e){ storageOK = false; }
+  renderForm();
+  setInterval(function(){ if(!$("whenInput").value) updateWhenText(); }, 30000);
+})();
+</script>
+</body>
+</html>
